@@ -102,6 +102,23 @@
         <button id="restart-btn" class="overlay-btn" type="button">Reiniciar</button>
         <button id="menu-btn" class="toggle" type="button">Cambiar modo</button>
       </div>
+      <section id="records" class="records" aria-label="Records" hidden>
+        <h2 class="records-title">RECORDS</h2>
+        <p id="records-notice" class="records-notice" role="status" hidden>¡NUEVO RECORD!</p>
+        <form id="records-form" class="records-form" hidden>
+          <input id="records-name" type="text" aria-label="Nombre del jugador" autocomplete="off" />
+          <button class="toggle" type="submit">Guardar</button>
+        </form>
+        <ol id="records-list" class="records-list"></ol>
+        <p id="records-empty" class="records-empty">Aún no hay records</p>
+        <dl class="records-stats">
+          <dt>Mejor combo</dt>
+          <dd id="best-combo">—</dd>
+          <dt>Líneas máximas</dt>
+          <dd id="max-lines">0</dd>
+        </dl>
+        <button id="records-reset" class="toggle" type="button">Resetear records</button>
+      </section>
     </div>
   </div>
 

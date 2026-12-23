@@ -22,6 +22,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Power-ups](#power-ups)
   - [Habilidades](#habilidades)
   - [Combos y bonificaciones](#combos-y-bonificaciones)
+  - [Records](#records)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -51,6 +52,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
+- **Tabla de records local**: top 5 con nombre, mejor combo y líneas máximas (ver [Records](#records)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
 
 ---
@@ -99,6 +101,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `E`       | Abrir el menú de habilidades (con la barra llena) |
 | `1`–`4`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
 | `C` / `Shift` | Reservar la pieza (hold) o intercambiarla con la reservada; una vez por pieza |
+| `Enter`   | Guardar el nombre del record (con el foco en el campo de texto, las teclas del juego no actúan) |
 
 ---
 
@@ -178,6 +181,20 @@ Cada línea eliminada suma 1 punto de energía, hasta 5. Con la barra llena, `E`
 - **T-spin:** la T debe fijarse justo después de un giro, con al menos 3 de las 4 esquinas de su caja 3 × 3 ocupadas. No se distingue el T-spin mini.
 - **Back-to-Back:** la cadena solo se rompe al eliminar líneas sin Tetris ni T-spin; las piezas sin líneas no la afectan.
 - **Efectos:** texto flotante, destello de las filas, sacudida en Back-to-Back y Perfect Clear (se omite con movimiento reducido) y sonidos generados con Web Audio, cuyo tono sube con el combo.
+
+---
+
+## Records
+
+La pantalla de inicio y la de final de partida muestran las 5 mejores puntuaciones, el mejor combo y las líneas máximas conseguidas.
+
+- El top es único para todos los modos; cada entrada indica su nombre, puntos, modo, líneas y mejor combo de la partida.
+- Si la puntuación entra en el top se guarda al momento con el último nombre usado (o `Jugador`) y aparece resaltada. Para cambiarlo, haz clic en el campo, escribe hasta 12 caracteres y pulsa `Enter` o `Guardar`.
+- Una puntuación de 0 no entra. En caso de empate, la entrada antigua queda delante.
+- El mejor combo y las líneas máximas se actualizan en cada partida terminada, entre o no en el top. Las partidas abandonadas (reiniciar o cambiar de modo desde la pausa) no cuentan.
+- `Resetear records` borra todo; pide confirmación con un segundo clic.
+
+Los datos se guardan en `localStorage` (claves `records` y `playerName`), solo en este navegador. Si están dañados se tratan como una tabla vacía.
 
 ---
 
@@ -274,6 +291,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ENERGY_MAX`   | Líneas para llenar la barra de energía   | `5`                   |
 | `PREVIEW_COUNT` / `PREVIEW_TURNS` | Piezas y duración de Visión | `5` / `5` |
 | `SLOW_MS` / `SLOW_FACTOR` | Duración y factor de Cámara lenta | `10000` / `3` |
+| `TOP_SIZE` / `NAME_MAX` / `DEFAULT_NAME` | Entradas de la tabla de records, longitud y nombre por defecto | `5` / `12` / `Jugador` |
 | `CELL_SCORE`   | Puntos por bloque destruido              | `10`                  |
 | `PENTOMINO_CHANCE` | Probabilidad de que salga un pentominó | `0.1`              |
 | `SPRINT_LINES` / `SPRINT_MS` | Objetivo y tiempo de Contrarreloj | `40` / `120000` |

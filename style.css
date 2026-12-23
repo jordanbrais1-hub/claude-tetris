@@ -262,6 +262,118 @@ kbd {
   background: var(--btn-hover);
 }
 
+/* ---- Records: segunda columna del overlay ---- */
+.records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 260px;
+  margin-left: 24px;
+}
+
+.records-title {
+  font-size: 16px;
+  letter-spacing: 3px;
+  color: var(--value);
+}
+
+.records-notice {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffca28;
+  text-shadow: 0 1px 3px #000;
+}
+
+.records-form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.records-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+
+.records-list {
+  list-style: none;
+  counter-reset: record;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.records-list li {
+  counter-increment: record;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  text-align: left;
+  background: var(--kbd-bg);
+  color: var(--kbd-text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.records-list li.current {
+  border-color: #ffca28;
+  box-shadow: 0 0 0 2px #ffca28;
+}
+
+.record-name {
+  font-weight: 700;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.record-name::before {
+  content: counter(record) ". ";
+}
+
+.record-score {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  color: var(--value);
+}
+
+.record-detail {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.records-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.records-stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.records-stats dd {
+  font-weight: 700;
+  color: var(--value);
+}
+
 /* ---- Habilidades ---- */
 .energy {
   height: 12px;
