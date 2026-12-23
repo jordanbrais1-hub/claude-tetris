@@ -128,7 +128,8 @@ body {
   color: var(--value);
 }
 
-#next-canvas {
+#next-canvas,
+.preview {
   display: block;
   border: 1px solid var(--border);
   background: var(--board-bg);
@@ -259,6 +260,38 @@ kbd {
 
 #restart-btn:hover {
   background: var(--btn-hover);
+}
+
+/* ---- Habilidades ---- */
+.energy {
+  height: 12px;
+  background: var(--board-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+#energy-fill {
+  width: 0;
+  height: 100%;
+  background: var(--value);
+  transition: width 0.2s;
+}
+
+.energy.ready #energy-fill {
+  background: #ffca28;
+}
+
+.toggle:disabled,
+.mode-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  border-color: var(--kbd-border);
+}
+
+/* Sin desenfoque: hay que ver el tablero para elegir */
+.overlay.abilities {
+  backdrop-filter: none;
 }
 
 /* ---- Botones de sonido y tema ---- */
