@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Modos y desafíos](#modos-y-desafíos)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
   - [Combos y bonificaciones](#combos-y-bonificaciones)
@@ -88,11 +89,28 @@ Después abre `http://localhost:8000` en el navegador.
 | Tecla     | Acción                            |
 | --------- | --------------------------------- |
 | `←` / `→` | Mover la pieza horizontalmente    |
-| `↑` o `X` | Rotar la pieza en sentido horario |
+| `↑` o `X` | Rotar en sentido horario (ver [Modos](#modos-y-desafíos)) |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 | `M`       | Activar / silenciar el sonido     |
+
+---
+
+## Modos y desafíos
+
+Al abrir el juego se elige un modo. Desde la pausa o el final de la partida, `Cambiar modo` vuelve a ese menú y `Reiniciar` repite el actual.
+
+| Modo | Objetivo | Reglas |
+| ---- | -------- | ------ |
+| Clásico | Sin objetivo | Partida sin fin |
+| Contrarreloj | Limpiar 40 líneas en 2 minutos | Se pierde si se agota el tiempo |
+| Basura | Sobrevivir 2 minutos | Cada 10 s sube una fila gris con un hueco al azar |
+| Bloques fijos | Eliminar todos los bloques ▣ | Empiezan colocados. Caen con las líneas, pero Gravedad no los mueve y Tinte no los tiñe |
+| Invisible | Limpiar 10 líneas | Las piezas fijadas no se ven y no hay pieza fantasma |
+| Rotación inversa | Limpiar 30 líneas | Empieza en el nivel 4; desde el nivel 5 la rotación es antihoraria |
+
+El panel `OBJETIVO` muestra el progreso. En los desafíos siguen activos los combos y power-ups.
 
 ---
 
@@ -165,7 +183,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_ (y un tema claro al
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color: 1–12 identifica la pieza, 13 es un comodín y 14–18 son los power-ups (solo en la pieza activa).
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color: 1–12 identifica la pieza, 13 es un comodín, 14–18 son los power-ups (solo en la pieza activa), 19 es un bloque fijo y 20 es basura.
 - **Piezas**: definidas como matrices cuadradas (la 1 × 1 incluida). Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
@@ -230,13 +248,18 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 18 colores            |
+| `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `CELL_SCORE`   | Puntos por bloque destruido              | `10`                  |
 | `PENTOMINO_CHANCE` | Probabilidad de que salga un pentominó | `0.1`              |
+| `SPRINT_LINES` / `SPRINT_MS` | Objetivo y tiempo de Contrarreloj | `40` / `120000` |
+| `GARBAGE_EVERY_MS` / `SURVIVE_MS` | Frecuencia de la basura y tiempo a sobrevivir | `10000` / `120000` |
+| `STONE_LAYOUT` | Disposición de los bloques fijos         | 4 filas               |
+| `INVISIBLE_LINES` | Objetivo de Invisible                 | `10`                  |
+| `REVERSE_LINES` / `REVERSE_FROM_LEVEL` | Objetivo y nivel de la rotación inversa | `30` / `5` |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

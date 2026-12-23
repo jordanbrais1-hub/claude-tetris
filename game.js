@@ -24,6 +24,8 @@ const COLORS = [
   '#ec407a', // Tinte
   '#8d6e63', // Gravedad
   '#29b6f6', // Congelar
+  '#78909c', // Bloque fijo (desafíos)
+  '#616161', // Basura (desafíos)
 ];
 
 const STANDARD_TYPES = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -45,6 +47,72 @@ const POWERUP_EVERY = 5;   // líneas entre piezas especiales
 const FREEZE_MS = 5000;
 const FLASH_MS = 250;
 const CELL_SCORE = 10;     // por bloque destruido con Bomba o Rayo
+
+// Celdas propias de los desafíos
+const STONE = 19;
+const GARBAGE = 20;
+
+const SPRINT_LINES = 40;
+const SPRINT_MS = 120000;
+const GARBAGE_EVERY_MS = 10000;
+const SURVIVE_MS = 120000;
+const INVISIBLE_LINES = 10;
+const REVERSE_LINES = 30;
+const REVERSE_START_LEVEL = 4;
+const REVERSE_FROM_LEVEL = 5;  // desde este nivel la rotación es antihoraria
+const MAX_TICK_MS = 250;       // con la pestaña oculta el cronómetro no salta
+
+// Disposición de los bloques fijos, apoyada en el fondo ('#' = bloque)
+const STONE_LAYOUT = [
+  '#........#',
+  '##......##',
+  '#.##..##.#',
+  '##.####.##',
+];
+
+// goal() indica si se ha cumplido el objetivo; status() es el texto del panel
+const MODES = {
+  classic: {
+    name: 'Clásico',
+    description: 'Partida sin fin',
+  },
+  sprint: {
+    name: 'Contrarreloj',
+    description: `Limpia ${SPRINT_LINES} líneas en ${SPRINT_MS / 60000} minutos`,
+    timeLimit: SPRINT_MS,
+    goal: () => lines >= SPRINT_LINES,
+    status: () => `${lines}/${SPRINT_LINES} líneas · ${formatTime(SPRINT_MS - elapsed)}`,
+  },
+  garbage: {
+    name: 'Basura',
+    description: `Sobrevive ${SURVIVE_MS / 60000} minutos: sube basura cada ${GARBAGE_EVERY_MS / 1000} s`,
+    garbageEvery: GARBAGE_EVERY_MS,
+    goal: () => elapsed >= SURVIVE_MS,
+    status: () => `${formatTime(SURVIVE_MS - elapsed)} · basura en ${Math.ceil(garbageLeft / 1000)} s`,
+  },
+  stones: {
+    name: 'Bloques fijos',
+    description: 'Elimina todos los bloques pre-colocados',
+    layout: STONE_LAYOUT,
+    goal: () => countCells(STONE) === 0,
+    status: () => `quedan ${countCells(STONE)} bloques`,
+  },
+  invisible: {
+    name: 'Invisible',
+    description: `Limpia ${INVISIBLE_LINES} líneas: las piezas desaparecen al fijarse`,
+    invisible: true,
+    goal: () => lines >= INVISIBLE_LINES,
+    status: () => `${lines}/${INVISIBLE_LINES} líneas`,
+  },
+  reverse: {
+    name: 'Rotación inversa',
+    description: `Limpia ${REVERSE_LINES} líneas: desde el nivel ${REVERSE_FROM_LEVEL} se gira al revés`,
+    startLevel: REVERSE_START_LEVEL,
+    reverseFrom: REVERSE_FROM_LEVEL,
+    goal: () => lines >= REVERSE_LINES,
+    status: () => `${lines}/${REVERSE_LINES} líneas · giro ${isReversed() ? '↺ invertido' : '↻ normal'}`,
+  },
+};
 
 const PIECES = [
   null,
@@ -87,6 +155,11 @@ const themeToggle = document.getElementById('theme-toggle');
 const powerupEl = document.getElementById('powerup');
 const comboEl = document.getElementById('combo');
 const soundToggle = document.getElementById('sound-toggle');
+const objectiveSection = document.getElementById('objective-section');
+const objectiveName = document.getElementById('objective-name');
+const objectiveEl = document.getElementById('objective');
+const modeMenu = document.getElementById('mode-menu');
+const menuBtn = document.getElementById('menu-btn');
 
 let gridColor = '#22222e';
 
@@ -94,9 +167,22 @@ let board, current, next, score, lines, level, paused, gameOver, lastTime, dropA
 let powerupPending, singlePending, freezeLeft, effects;
 let combo, backToBack, lastRotated, popup;
 let audioCtx = null, muted = false;
+let mode = MODES.classic;  // sobrevive a init(): reiniciar repite el mismo modo
+let elapsed, garbageLeft, menuOpen;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+}
+
+function applyLayout(layout) {
+  layout.forEach((row, i) => {
+    const y = ROWS - layout.length + i;
+    for (let c = 0; c < COLS; c++) if (row[c] === '#') board[y][c] = STONE;
+  });
+}
+
+function countCells(value) {
+  return board.reduce((total, row) => total + row.filter(v => v === value).length, 0);
 }
 
 function createPiece(type) {
@@ -137,8 +223,13 @@ function rotateCW(shape) {
   return result;
 }
 
+function isReversed() {
+  return Boolean(mode.reverseFrom) && level >= mode.reverseFrom;
+}
+
 function tryRotate() {
-  const rotated = rotateCW(current.shape);
+  // Tres giros horarios equivalen a uno antihorario
+  const rotated = isReversed() ? rotateCW(rotateCW(rotateCW(current.shape))) : rotateCW(current.shape);
   const kicks = [0, -1, 1, -2, 2];
   for (const kick of kicks) {
     if (!collide(rotated, current.x + kick, current.y)) {
@@ -244,8 +335,10 @@ function scoreTurn(cleared, tspin, isPowerup) {
 
   const before = lines;
   lines += cleared;
-  level = Math.floor(lines / 10) + 1;
-  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+  const wasReversed = isReversed();
+  level = levelFor(lines);
+  dropInterval = speedFor(level);
+  if (!wasReversed && isReversed()) announceText(['ROTACIÓN', 'INVERSA']);
   if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) {
     powerupPending = true;
   }
@@ -255,7 +348,12 @@ function scoreTurn(cleared, tspin, isPowerup) {
 // ---- Efectos visuales y de sonido ----
 
 function announce(labels, points) {
-  popup = { labels: [...labels, `+${points.toLocaleString()}`], left: POPUP_MS };
+  announceText([...labels, `+${points.toLocaleString()}`]);
+}
+
+// Se acumula con el aviso visible para que uno no pise al otro
+function announceText(labels) {
+  popup = { labels: [...(popup?.labels ?? []), ...labels], left: POPUP_MS };
 }
 
 function shake() {
@@ -344,17 +442,17 @@ function useBolt(x, y) {
 }
 
 function mostCommonColor() {
-  const counts = new Array(WILD).fill(0);
+  const counts = new Array(COLORS.length).fill(0);
   for (const row of board)
     for (const v of row)
-      if (v && v !== WILD) counts[v]++;
+      if (v && v !== WILD && v !== STONE) counts[v]++;
   const best = Math.max(...counts);
   return best ? counts.indexOf(best) : 0;
 }
 
 function useDye(x, y) {
   let target = y + 1 < ROWS ? board[y + 1][x] : 0;
-  if (!target || target === WILD) target = mostCommonColor();
+  if (!target || target === WILD || target === STONE) target = mostCommonColor();
   if (!target) return;
   const cells = [];
   for (let r = 0; r < ROWS; r++)
@@ -373,6 +471,8 @@ function useGravity() {
     for (let r = ROWS - 1; r >= 0; r--) {
       const v = board[r][c];
       if (!v) continue;
+      // Los bloques fijos no caen: lo de encima se apoya en ellos
+      if (v === STONE) { write = r - 1; continue; }
       if (write !== r) {
         board[write][c] = v;
         board[r][c] = 0;
@@ -424,11 +524,71 @@ function softDrop() {
 function lockPiece() {
   // La pieza especial se consume: nunca se fija en el tablero
   const isPowerup = Boolean(POWERUPS[current.type]);
+  // Solo ocurre si la basura empujó la pieza hasta el borde superior
+  if (isAboveBoard()) { endGame(); return; }
   const tspin = isTSpin();
   if (isPowerup) applyPowerup();
   else merge();
   scoreTurn(clearLines(), tspin, isPowerup);
+  if (mode.goal?.()) { endGame(true); return; }
   spawn();
+}
+
+// ---- Desafíos ----
+
+function levelFor(totalLines) {
+  return (mode.startLevel ?? 1) + Math.floor(totalLines / 10);
+}
+
+function speedFor(currentLevel) {
+  return Math.max(100, 1000 - (currentLevel - 1) * 90);
+}
+
+function formatTime(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function isAboveBoard() {
+  return current.shape.some((row, r) => current.y + r < 0 && row.some(Boolean));
+}
+
+// Sube todo el tablero una fila; la partida acaba si algo se sale por arriba
+function addGarbage() {
+  if (board[0].some(Boolean)) { endGame(); return; }
+  const row = new Array(COLS).fill(GARBAGE);
+  row[Math.floor(Math.random() * COLS)] = 0;
+  board.shift();
+  board.push(row);
+  if (collide(current.shape, current.x, current.y)) {
+    current.y--;
+    lastRotated = false;
+    if (isAboveBoard()) endGame();
+  }
+}
+
+// Avanza el cronómetro y la basura del desafío activo
+function updateChallenge(dt) {
+  if (!mode.goal) return;
+  const step = Math.min(dt, MAX_TICK_MS);
+  elapsed += step;
+  if (mode.goal()) {
+    endGame(true);
+  } else if (mode.timeLimit && elapsed >= mode.timeLimit) {
+    endGame(false, 'TIEMPO AGOTADO');
+  } else if (mode.garbageEvery && (garbageLeft -= step) <= 0) {
+    garbageLeft += mode.garbageEvery;
+    addGarbage();
+  }
+  updateObjectiveHUD();
+}
+
+function updateObjectiveHUD() {
+  objectiveSection.hidden = !mode.goal;
+  if (!mode.goal) return;
+  if (objectiveName.textContent !== mode.name) objectiveName.textContent = mode.name;
+  const text = mode.status();
+  if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
 }
 
 function spawn() {
@@ -457,6 +617,7 @@ function updateHUD() {
   levelEl.textContent = level;
   comboEl.textContent = (combo > 1 ? `x${combo}` : '—') + (backToBack ? ' · B2B' : '');
   updatePowerupHUD();
+  updateObjectiveHUD();
 }
 
 function updatePowerupHUD() {
@@ -482,7 +643,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  const icon = colorIndex === WILD ? '★' : POWERUPS[colorIndex]?.icon;
+  const icon = colorIndex === WILD ? '★' : colorIndex === STONE ? '▣' : POWERUPS[colorIndex]?.icon;
   if (icon) {
     context.font = `${Math.floor(size * 0.6)}px system-ui, sans-serif`;
     context.textAlign = 'center';
@@ -514,17 +675,24 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
-  // board
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      drawBlock(ctx, c, r, board[r][c], BLOCK);
+  // En Invisible el tablero se revela al terminar
+  const hidden = mode.invisible && !gameOver;
 
-  // ghost
-  const gy = ghostY();
-  for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+  // board
+  if (!hidden) {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        drawBlock(ctx, c, r, board[r][c], BLOCK);
+  }
+
+  // ghost (en Invisible delataría la altura de la pila)
+  if (!mode.invisible) {
+    const gy = ghostY();
+    for (let r = 0; r < current.shape.length; r++)
+      for (let c = 0; c < current.shape[r].length; c++)
+        if (current.shape[r][c])
+          drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+  }
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -578,16 +746,57 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
-function endGame() {
+function endGame(won = false, title = 'GAME OVER') {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  draw();
+  updateHUD();
+  showOverlay(won ? '¡COMPLETADO!' : title, `Puntuación: ${score.toLocaleString()}`);
+  overlayTitle.classList.toggle('won', won);
+}
+
+function showOverlay(title, detail) {
+  menuOpen = false;
+  overlayTitle.textContent = title;
+  overlayTitle.classList.remove('won');
+  overlayScore.textContent = detail;
+  modeMenu.hidden = true;
+  restartBtn.hidden = false;
+  menuBtn.hidden = false;
   overlay.classList.remove('hidden');
 }
 
+function openMenu() {
+  cancelAnimationFrame(animId);
+  showOverlay('MODO', '');
+  menuOpen = true;
+  modeMenu.hidden = false;
+  restartBtn.hidden = true;
+  menuBtn.hidden = true;
+}
+
+function buildMenu() {
+  for (const option of Object.values(MODES)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mode-btn';
+    const name = document.createElement('strong');
+    name.textContent = option.name;
+    const description = document.createElement('span');
+    description.textContent = option.description;
+    button.append(name, description);
+    button.addEventListener('click', () => {
+      ensureAudio();
+      button.blur(); // evita que Space repita el clic
+      mode = option;
+      init();
+    });
+    modeMenu.append(button);
+  }
+}
+
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || menuOpen) return;
   paused = !paused;
   if (!paused) {
     overlay.classList.add('hidden');
@@ -595,9 +804,7 @@ function togglePause() {
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('PAUSA', '');
   }
 }
 
@@ -614,7 +821,8 @@ function loop(ts) {
   } else {
     dropAccum += dt;
   }
-  if (dropAccum >= dropInterval) {
+  updateChallenge(dt);
+  if (!gameOver && dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
@@ -650,10 +858,14 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = levelFor(0);
+  elapsed = 0;
+  garbageLeft = mode.garbageEvery ?? 0;
+  menuOpen = false;
+  if (mode.layout) applyLayout(mode.layout);
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = speedFor(level);
   dropAccum = 0;
   powerupPending = false;
   singlePending = false;
@@ -676,7 +888,7 @@ document.addEventListener('keydown', e => {
   ensureAudio();
   if (e.code === 'KeyM') { setMuted(!muted); return; }
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (paused || gameOver || menuOpen) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastRotated = false; }
@@ -699,7 +911,14 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur();
+  init();
+});
+menuBtn.addEventListener('click', () => {
+  menuBtn.blur();
+  openMenu();
+});
 soundToggle.addEventListener('click', () => {
   ensureAudio();
   setMuted(!muted);
@@ -712,5 +931,7 @@ themeToggle.addEventListener('click', () => {
 
 loadTheme();
 loadSound();
+buildMenu();
 
 init();
+openMenu();
