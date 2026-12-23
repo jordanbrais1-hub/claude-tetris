@@ -20,13 +20,19 @@
           <span class="label">SCORE</span>
           <span class="value" id="score">0</span>
         </div>
-        <div class="panel-section">
-          <span class="label">LINES</span>
-          <span class="value" id="lines">0</span>
+        <div class="panel-row">
+          <div class="panel-section">
+            <span class="label">LINES</span>
+            <span class="value" id="lines">0</span>
+          </div>
+          <div class="panel-section">
+            <span class="label">LEVEL</span>
+            <span class="value" id="level">1</span>
+          </div>
         </div>
         <div class="panel-section">
-          <span class="label">LEVEL</span>
-          <span class="value" id="level">1</span>
+          <span class="label">COMBO</span>
+          <span class="powerup" id="combo">—</span>
         </div>
 
         <div class="panel-section">
@@ -47,10 +53,14 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>P</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido</li>
           </ul>
         </div>
 
-        <button id="theme-toggle" type="button" aria-pressed="false">Modo claro</button>
+        <div class="buttons">
+          <button id="sound-toggle" class="toggle" type="button" aria-pressed="true" aria-label="Sonido">🔊</button>
+          <button id="theme-toggle" class="toggle" type="button" aria-pressed="false">Modo claro</button>
+        </div>
       </aside>
     </div>
 

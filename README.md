@@ -19,6 +19,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Controles](#controles)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
+  - [Combos y bonificaciones](#combos-y-bonificaciones)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -43,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
+- **Combos, T-spins, Back-to-Back y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonificaciones](#combos-y-bonificaciones)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
@@ -90,6 +92,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+| `M`       | Activar / silenciar el sonido     |
 
 ---
 
@@ -124,6 +127,24 @@ Cada vez que se cruza un múltiplo de 5 líneas, en `NEXT` aparece una pieza esp
 
 ---
 
+## Combos y bonificaciones
+
+| Jugada | Puntos (antes de multiplicar por el nivel) |
+| ------ | ------------------------------------------ |
+| Combo | Los puntos de las líneas se multiplican por la cadena: x1, x2, x3, x4… |
+| T-spin | 400 sin líneas, 800 / 1200 / 1600 con 1, 2 o 3 líneas (sustituye a la puntuación normal) |
+| Back-to-Back | × 1,5 al encadenar Tetris o T-spins con líneas |
+| Perfect Clear | + 800 / 1200 / 1800 / 2000 por dejar el tablero vacío con 1, 2, 3 o 4+ líneas |
+
+`puntos = (base × B2B × combo + Perfect Clear) × nivel`
+
+- **Combo:** cuenta los turnos consecutivos que eliminan líneas. Una pieza fijada sin líneas lo reinicia; las piezas especiales de power-up no lo rompen.
+- **T-spin:** la T debe fijarse justo después de un giro, con al menos 3 de las 4 esquinas de su caja 3 × 3 ocupadas. No se distingue el T-spin mini.
+- **Back-to-Back:** la cadena solo se rompe al eliminar líneas sin Tetris ni T-spin; las piezas sin líneas no la afectan.
+- **Efectos:** texto flotante, destello de las filas, sacudida en Back-to-Back y Perfect Clear (se omite con movimiento reducido) y sonidos generados con Web Audio, cuyo tono sube con el combo.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -150,7 +171,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
-- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual (a partir de la quinta línea simultánea, +200 por línea); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
+- **Puntuación** (`scoreTurn`): aplica los [combos y bonificaciones](#combos-y-bonificaciones) sobre la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual (a partir de la quinta línea simultánea, +200 por línea); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
