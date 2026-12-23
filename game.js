@@ -103,12 +103,6 @@ const ABILITIES = [
     available: () => canUndo(),
     use: undoLastMove,
   },
-  {
-    name: 'Reservar',
-    description: 'Guarda la pieza actual; recupérala con C',
-    available: () => held === null,
-    use: holdPiece,
-  },
 ];
 
 // goal() indica si se ha cumplido el objetivo; status() es el texto del panel
@@ -224,6 +218,7 @@ let elapsed, garbageLeft, menuOpen;
 let energy, abilityMenuOpen, previewLeft, slowLeft;
 let queue;     // tipos de las piezas que siguen a next
 let held;      // tipo de la pieza reservada, o null
+let holdUsed;  // true tras reservar/intercambiar hasta que la pieza se asiente
 let lastMove;  // estado previo a la última colocación, o null
 
 function createBoard() {
@@ -604,6 +599,7 @@ function lockPiece() {
   else merge();
   scoreTurn(clearLines(), tspin, isPowerup);
   if (mode.goal?.()) { endGame(true); return; }
+  holdUsed = false;
   spawn();
 }
 
@@ -710,20 +706,27 @@ function swapPiece() {
   replaceCurrent(candidates[Math.floor(Math.random() * candidates.length)]);
 }
 
-function holdPiece() {
-  held = current.type;
-  dropAccum = 0;
-  spawn();
+// Solo las piezas normales se pueden reservar (no la 1×1 ni los power-ups)
+function canHold() {
+  return !holdUsed && [...STANDARD_TYPES, ...PENTOMINO_TYPES].includes(current.type);
 }
 
-// La pieza reservada entra en juego y la actual vuelve a ser la siguiente
-function releaseHeld() {
-  if (held === null || !fits(pieceOfType(held))) return;
-  queue.unshift(next.type);
-  next = pieceOfType(current.type);
+// Reserva la pieza actual o la intercambia con la reservada (una vez por pieza)
+function holdPiece() {
+  if (!canHold()) return;
+  if (held === null) {
+    held = current.type;
+    holdUsed = true;
+    dropAccum = 0;
+    spawn();
+    return;
+  }
+  if (!fits(pieceOfType(held))) return;
+  const type = current.type;
   replaceCurrent(held);
-  held = null;
-  drawNext();
+  held = type;
+  holdUsed = true;
+  drawHold();
 }
 
 function saveMove() {
@@ -734,6 +737,7 @@ function saveMove() {
     nextType: next.type,
     score, lines, level, dropInterval, combo, backToBack,
     powerupPending, singlePending, freezeLeft, previewLeft,
+    held, holdUsed,
   };
 }
 
@@ -755,7 +759,7 @@ function canUndo() {
 // El cronómetro del desafío y la energía no retroceden
 function undoLastMove() {
   ({ board, queue, score, lines, level, dropInterval, combo, backToBack,
-    powerupPending, singlePending, freezeLeft, previewLeft } = lastMove);
+    powerupPending, singlePending, freezeLeft, previewLeft, held, holdUsed } = lastMove);
   next = pieceOfType(lastMove.nextType);
   replaceCurrent(lastMove.type);
   lastMove = null;
@@ -767,7 +771,7 @@ function undoLastMove() {
 function openAbilities() {
   if (paused || gameOver || menuOpen || abilityMenuOpen || energy < ENERGY_MAX) return;
   cancelAnimationFrame(animId);
-  showOverlay('HABILIDAD', 'Elige con 1-5 · Esc para volver');
+  showOverlay('HABILIDAD', 'Elige con 1-4 · Esc para volver');
   abilityMenuOpen = true;
   overlay.classList.add('abilities');
   abilityMenuEl.hidden = false;
@@ -789,7 +793,6 @@ function chooseAbility(index) {
   energy = 0;
   ability.use();
   updateHUD();
-  // Reservar puede terminar la partida si la siguiente pieza no cabe
   if (gameOver) return;
   drawNext(); // Visión debe mostrar el panel PRÓXIMAS de inmediato
   announceText([ability.name.toUpperCase()]);
@@ -977,7 +980,7 @@ function drawMini(context, type, top, height, size) {
 }
 
 function drawHold() {
-  holdSection.hidden = held === null;
+  holdSection.classList.toggle('locked', holdUsed);
   holdCtx.clearRect(0, 0, holdCanvas.width, holdCanvas.height);
   if (held !== null) drawMini(holdCtx, held, 0, holdCanvas.height, 16);
 }
@@ -1132,6 +1135,7 @@ function init() {
   previewLeft = 0;
   slowLeft = 0;
   held = null;
+  holdUsed = false;
   lastMove = null;
   current = null;
   lastTime = performance.now();
@@ -1158,7 +1162,9 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyE') { openAbilities(); return; }
   switch (e.code) {
     case 'KeyC':
-      releaseHeld();
+    case 'ShiftLeft':
+    case 'ShiftRight':
+      holdPiece();
       break;
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastRotated = false; }
