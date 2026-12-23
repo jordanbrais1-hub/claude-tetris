@@ -97,8 +97,8 @@ Después abre `http://localhost:8000` en el navegador.
 | `P`       | Pausar / reanudar                 |
 | `M`       | Activar / silenciar el sonido     |
 | `E`       | Abrir el menú de habilidades (con la barra llena) |
-| `1`–`5`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
-| `C`       | Recuperar la pieza reservada      |
+| `1`–`4`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
+| `C` / `Shift` | Reservar la pieza (hold) o intercambiarla con la reservada; una vez por pieza |
 
 ---
 
@@ -160,7 +160,6 @@ Cada línea eliminada suma 1 punto de energía, hasta 5. Con la barra llena, `E`
 | 2. Intercambio | Cambia la pieza actual por otra distinta al azar, que sale desde arriba. No sirve con la 1 × 1 ni los power-ups |
 | 3. Cámara lenta | La caída automática va 3 veces más despacio durante 10 s. No afecta al cronómetro de los desafíos |
 | 4. Deshacer | Retira la última pieza colocada, con sus líneas y puntos, y la devuelve arriba. Solo un paso |
-| 5. Reservar | Guarda la pieza actual. `C` la recupera cuando quieras y la que tenías en juego pasa a `NEXT` |
 
 ---
 

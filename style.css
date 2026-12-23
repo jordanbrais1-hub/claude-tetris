@@ -317,3 +317,5 @@ kbd {
 .toggle:hover {
   border-color: var(--value);
 }
+
+#hold-section.locked canvas { opacity: 0.35; }
