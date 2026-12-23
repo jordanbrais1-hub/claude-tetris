@@ -791,6 +791,7 @@ function chooseAbility(index) {
   updateHUD();
   // Reservar puede terminar la partida si la siguiente pieza no cabe
   if (gameOver) return;
+  drawNext(); // Visión debe mostrar el panel PRÓXIMAS de inmediato
   announceText([ability.name.toUpperCase()]);
   closeAbilities();
 }
