@@ -102,6 +102,11 @@ body {
   gap: 6px;
 }
 
+.panel-row {
+  display: flex;
+  gap: 24px;
+}
+
 .label {
   font-size: 10px;
   letter-spacing: 2px;
@@ -211,8 +216,17 @@ kbd {
   background: var(--btn-hover);
 }
 
-/* ---- Toggle de tema ---- */
+/* ---- Botones de sonido y tema ---- */
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
 #theme-toggle {
+  flex: 1;
+}
+
+.toggle {
   background: var(--kbd-bg);
   color: var(--kbd-text);
   border: 1px solid var(--kbd-border);
@@ -222,6 +236,6 @@ kbd {
   cursor: pointer;
 }
 
-#theme-toggle:hover {
+.toggle:hover {
   border-color: var(--value);
 }

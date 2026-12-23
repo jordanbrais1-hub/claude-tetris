@@ -65,6 +65,13 @@ const PIECES = [
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const EXTRA_LINE_SCORE = 200; // por cada línea a partir de la quinta
 
+const T_TYPE = 3;
+const TSPIN_SCORES = [400, 800, 1200, 1600];          // por 0, 1, 2 o 3 líneas
+const PERFECT_CLEAR_SCORES = [0, 800, 1200, 1800, 2000];
+const B2B_MULTIPLIER = 1.5;
+const POPUP_MS = 1200;
+const CLEAR_NAMES = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS'];
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -78,11 +85,15 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 const powerupEl = document.getElementById('powerup');
+const comboEl = document.getElementById('combo');
+const soundToggle = document.getElementById('sound-toggle');
 
 let gridColor = '#22222e';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let powerupPending, singlePending, freezeLeft, effects;
+let combo, backToBack, lastRotated, popup;
+let audioCtx = null, muted = false;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -133,6 +144,7 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      lastRotated = true;
       return;
     }
   }
@@ -166,27 +178,137 @@ function lineScore(cleared) {
   return LINE_SCORES[max] + (cleared - max) * EXTRA_LINE_SCORE;
 }
 
+// Regla de las 3 esquinas: la T quedó fijada tras un giro con al menos
+// 3 de las 4 esquinas de su caja 3×3 ocupadas (paredes y suelo cuentan)
+function isTSpin() {
+  if (current.type !== T_TYPE || !lastRotated) return false;
+  const { x, y } = current;
+  const corners = [[x, y], [x + 2, y], [x, y + 2], [x + 2, y + 2]];
+  return corners.filter(([cx, cy]) => collide([[1]], cx, cy)).length >= 3;
+}
+
+// Elimina las filas completas y devuelve cuántas eran
 function clearLines() {
   let cleared = 0;
+  const cells = [];
   for (let r = ROWS - 1; r >= 0; r--) {
     if (isRowComplete(board[r])) {
+      // r - cleared es la posición que la fila ocupaba en pantalla
+      for (let c = 0; c < COLS; c++) cells.push([c, r - cleared]);
       removeRow(r);
       cleared++;
       r++;
     }
   }
-  if (cleared) {
-    const before = lines;
-    lines += cleared;
-    score += lineScore(cleared) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
-    if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) {
-      powerupPending = true;
+  if (cleared) flash(cells);
+  return cleared;
+}
+
+// Puntúa el turno: líneas, T-spin, combo, Back-to-Back y Perfect Clear
+function scoreTurn(cleared, tspin, isPowerup) {
+  if (!cleared) {
+    // Las piezas especiales no rompen el combo
+    if (!isPowerup) combo = 0;
+    if (tspin) {
+      const points = TSPIN_SCORES[0] * level;
+      score += points;
+      announce(['T-SPIN'], points);
+      playSound({ tspin });
     }
-    if (cleared >= TETRIS_LINES) singlePending = true;
-    updateHUD();
+    return;
   }
+
+  combo++;
+  const difficult = tspin || cleared >= TETRIS_LINES;
+  const isB2B = difficult && backToBack;
+  backToBack = difficult;
+
+  let base = tspin ? TSPIN_SCORES[Math.min(cleared, TSPIN_SCORES.length - 1)] : lineScore(cleared);
+  if (isB2B) base *= B2B_MULTIPLIER;
+
+  const perfect = board.every(row => row.every(v => !v));
+  const bonus = perfect ? PERFECT_CLEAR_SCORES[Math.min(cleared, PERFECT_CLEAR_SCORES.length - 1)] : 0;
+  const points = Math.round(base * combo + bonus) * level;
+  score += points;
+
+  const labels = [];
+  const name = CLEAR_NAMES[Math.min(cleared, CLEAR_NAMES.length - 1)];
+  if (tspin) labels.push(`T-SPIN ${name}`);
+  else if (cleared >= TETRIS_LINES) labels.push(name);
+  if (isB2B) labels.push('BACK-TO-BACK');
+  if (combo > 1) labels.push(`COMBO x${combo}`);
+  if (perfect) labels.push('PERFECT CLEAR');
+  if (labels.length) announce(labels, points);
+  if (perfect || isB2B) shake();
+  playSound({ tspin, isB2B, perfect, combo });
+
+  const before = lines;
+  lines += cleared;
+  level = Math.floor(lines / 10) + 1;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+  if (Math.floor(lines / POWERUP_EVERY) > Math.floor(before / POWERUP_EVERY)) {
+    powerupPending = true;
+  }
+  if (cleared >= TETRIS_LINES) singlePending = true;
+}
+
+// ---- Efectos visuales y de sonido ----
+
+function announce(labels, points) {
+  popup = { labels: [...labels, `+${points.toLocaleString()}`], left: POPUP_MS };
+}
+
+function shake() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  canvas.animate(
+    [0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })),
+    { duration: 300 },
+  );
+}
+
+// El navegador solo permite iniciar el audio tras una acción del usuario
+function ensureAudio() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioCtx ??= new AudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function tone(freq, delay, duration, type = 'square') {
+  const start = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.06, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(start);
+  osc.stop(start + duration);
+}
+
+// El tono sube un semitono por cada eslabón del combo
+function playSound({ tspin, isB2B, perfect, combo: chain = 1 }) {
+  if (muted || !audioCtx) return;
+  const root = 330 * 2 ** (Math.min(chain - 1, 12) / 12);
+  tone(root, 0, 0.12);
+  tone(root * 1.5, 0.07, 0.12);
+  if (tspin) [1, 1.19, 1.5].forEach((m, i) => tone(root * 2 * m, 0.14 + i * 0.05, 0.1, 'sawtooth'));
+  if (isB2B) tone(root / 2, 0, 0.35, 'triangle');
+  if (perfect) [1, 1.25, 1.5, 2, 2.5].forEach((m, i) => tone(523 * m, 0.2 + i * 0.09, 0.3, 'triangle'));
+}
+
+function setMuted(value) {
+  muted = value;
+  try { localStorage.setItem('muted', String(value)); } catch (e) { /* almacenamiento no disponible */ }
+  soundToggle.textContent = muted ? '🔇' : '🔊';
+  soundToggle.setAttribute('aria-pressed', String(!muted));
+}
+
+function loadSound() {
+  let saved = null;
+  try { saved = localStorage.getItem('muted'); } catch (e) { /* ignorar */ }
+  setMuted(saved === 'true');
 }
 
 // ---- Power-ups ----
@@ -283,6 +405,7 @@ function ghostY() {
 function hardDrop() {
   const gy = ghostY();
   score += (gy - current.y) * 2;
+  if (gy > current.y) lastRotated = false;
   current.y = gy;
   lockPiece();
 }
@@ -290,6 +413,7 @@ function hardDrop() {
 function softDrop() {
   if (!collide(current.shape, current.x, current.y + 1)) {
     current.y++;
+    lastRotated = false;
     score += 1;
     updateHUD();
   } else {
@@ -299,14 +423,17 @@ function softDrop() {
 
 function lockPiece() {
   // La pieza especial se consume: nunca se fija en el tablero
-  if (POWERUPS[current.type]) applyPowerup();
+  const isPowerup = Boolean(POWERUPS[current.type]);
+  const tspin = isTSpin();
+  if (isPowerup) applyPowerup();
   else merge();
-  clearLines();
+  scoreTurn(clearLines(), tspin, isPowerup);
   spawn();
 }
 
 function spawn() {
   current = next;
+  lastRotated = false;
   // La recompensa del Tetris va primero; un power-up pendiente espera su turno
   if (singlePending) {
     next = createPiece(SINGLE);
@@ -328,6 +455,7 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  comboEl.textContent = (combo > 1 ? `x${combo}` : '—') + (backToBack ? ' · B2B' : '');
   updatePowerupHUD();
 }
 
@@ -404,6 +532,26 @@ function draw() {
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
 
   drawEffects();
+  drawPopup();
+}
+
+function drawPopup() {
+  if (!popup) return;
+  const progress = 1 - popup.left / POPUP_MS;
+  ctx.globalAlpha = Math.min(1, (1 - progress) * 3);
+  ctx.font = '800 24px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0f0f17';
+  ctx.fillStyle = '#ffd54f';
+  popup.labels.forEach((label, i) => {
+    const y = canvas.height / 3 + i * 30 - progress * 40;
+    ctx.strokeText(label, canvas.width / 2, y);
+    ctx.fillText(label, canvas.width / 2, y);
+  });
+  ctx.globalAlpha = 1;
 }
 
 function drawEffects() {
@@ -458,6 +606,7 @@ function loop(ts) {
   lastTime = ts;
   for (const effect of effects) effect.left -= dt;
   effects = effects.filter(effect => effect.left > 0);
+  if (popup && (popup.left -= dt) <= 0) popup = null;
   if (freezeLeft > 0) {
     freezeLeft = Math.max(0, freezeLeft - dt);
     dropAccum = 0;
@@ -469,6 +618,7 @@ function loop(ts) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
+      lastRotated = false;
     } else {
       lockPiece();
     }
@@ -509,6 +659,9 @@ function init() {
   singlePending = false;
   freezeLeft = 0;
   effects = [];
+  combo = 0;
+  backToBack = false;
+  popup = null;
   current = null;
   lastTime = performance.now();
   next = randomPiece();
@@ -520,14 +673,16 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  ensureAudio();
+  if (e.code === 'KeyM') { setMuted(!muted); return; }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastRotated = false; }
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (!collide(current.shape, current.x + 1, current.y)) { current.x++; lastRotated = false; }
       break;
     case 'ArrowDown':
       softDrop();
@@ -545,11 +700,17 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+soundToggle.addEventListener('click', () => {
+  ensureAudio();
+  setMuted(!muted);
+  soundToggle.blur();
+});
 themeToggle.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   themeToggle.blur(); // evita que Space/P actúen sobre el botón enfocado
 });
 
 loadTheme();
+loadSound();
 
 init();
