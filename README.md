@@ -22,6 +22,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Power-ups](#power-ups)
   - [Habilidades](#habilidades)
   - [Combos y bonificaciones](#combos-y-bonificaciones)
+  - [Temas visuales (skins)](#temas-visuales-skins)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -52,6 +53,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
+- **Skins**: cuatro temas visuales que cambian la apariencia completa (ver [Temas visuales](#temas-visuales-skins)).
 
 ---
 
@@ -181,6 +183,21 @@ Cada línea eliminada suma 1 punto de energía, hasta 5. Con la barra llena, `E`
 
 ---
 
+## Temas visuales (skins)
+
+El selector `SKIN` del panel derecho cambia la apariencia sin recargar, también con la partida en pausa o terminada. La elección se guarda en `localStorage` (clave `skin`); por defecto es Retro.
+
+| Skin | Bloques | Claro / oscuro |
+| ---- | ------- | -------------- |
+| Retro | Cuadrados de color plano | Ambos |
+| Neon | Contorno con resplandor (`shadowBlur`) sobre fondo negro | Solo oscuro: desactiva el botón de tema sin cambiar la preferencia guardada |
+| Pastel | Colores suaves y esquinas redondeadas | Ambos |
+| Pixel art | Textura pixelada con bisel | Ambos |
+
+Cada skin es una entrada de `SKINS` en `game.js` (nombre, paleta de 21 posiciones y función de dibujo) más sus variables CSS en `[data-skin="…"]`. Los iconos de comodines, bloques fijos y power-ups se dibujan en todos.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -236,7 +253,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ## Tecnologías
 
 - **HTML5** — marcado y dos elementos `<canvas>` (tablero y vista previa).
-- **CSS3** — _flexbox_, variables de color (temas oscuro y claro), `backdrop-filter` y `box-shadow`.
+- **CSS3** — _flexbox_, variables de color (temas oscuro y claro, y skins), `backdrop-filter` y `box-shadow`.
 - **JavaScript (ES6+) vanilla** — `const`/`let`, _arrow functions_, _spread operator_, `Array.from`, _template literals_…
 - **Canvas 2D API** — para todo el renderizado del juego.
 - **`requestAnimationFrame`** — para el bucle de juego sincronizado con el navegador.
@@ -250,7 +267,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (temas dark y light)
+├── style.css       # Estilos del juego (temas dark y light, skins)
 ├── game.js         # Toda la lógica del Tetris (~500 líneas)
 └── README.md
 ```
@@ -266,7 +283,9 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
+| `COLORS`       | Paleta del skin Retro por tipo de celda  | 20 colores            |
+| `SKINS`        | Skins disponibles: paleta y dibujo de bloque | 4 skins           |
+| `PIXEL_GRID`   | «Píxeles» por lado en Pixel art          | `6`                   |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |

@@ -318,4 +318,170 @@ kbd {
   border-color: var(--value);
 }
 
+/* ---- Selector de skin ---- */
+/* Panel más compacto para que el selector quepa en la ventana */
+.panel { gap: 10px; }
+.controls ul { gap: 3px; }
+
+#theme-toggle:disabled:hover { border-color: var(--kbd-border); }
+
+/* Por encima del overlay: el skin se puede cambiar en pausa y al terminar */
+.skin-picker {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#skin-select {
+  flex: 1;
+  min-width: 0;
+  background: var(--kbd-bg);
+  color: var(--kbd-text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#skin-select:hover,
+#skin-select:focus-visible {
+  border-color: var(--value);
+}
+
+/* ---- Skins ---- */
+/* Retro usa las variables base; los demás las sustituyen */
+
+/* Neon: siempre oscuro */
+[data-skin="neon"] {
+  --bg: #000000;
+  --text: #e8faff;
+  --board-bg: #000000;
+  --border: #00a8c6;
+  --grid: #0c1a24;
+  --label: #c94fe0;
+  --value: #00f0ff;
+  --muted: #8fb8c8;
+  --kbd-bg: #080812;
+  --kbd-border: #7b2a9e;
+  --kbd-text: #c8f6ff;
+  --overlay-bg: rgba(0, 0, 0, 0.82);
+  --danger: #ff2d95;
+  --btn-bg: #00f0ff;
+  --btn-hover: #8ff8ff;
+  --btn-text: #000000;
+  --shadow: rgba(0, 240, 255, 0.45);
+}
+
+[data-skin="neon"] .title span { text-shadow: 0 0 6px var(--c), 0 0 16px var(--c); }
+[data-skin="neon"] .value,
+[data-skin="neon"] #overlay-title { text-shadow: 0 0 8px currentColor; }
+
+[data-skin="pastel"] {
+  --bg: #fdf1f6;
+  --text: #4a3f55;
+  --board-bg: #fffafc;
+  --border: #e8c6da;
+  --grid: #f6e6ef;
+  --label: #8d6f8a;
+  --value: #7b5ea7;
+  --muted: #6f5f75;
+  --kbd-bg: #f8e1ec;
+  --kbd-border: #e3bcd2;
+  --kbd-text: #55445c;
+  --overlay-bg: rgba(253, 241, 246, 0.82);
+  --danger: #b8436b;
+  --btn-bg: #c7a4e8;
+  --btn-hover: #d9c0f2;
+  --btn-text: #33244a;
+  --shadow: rgba(184, 120, 170, 0.3);
+}
+
+[data-skin="pastel"][data-theme="dark"] {
+  --bg: #2b2636;
+  --text: #f3eaf6;
+  --board-bg: #342e42;
+  --border: #5b5070;
+  --grid: #423a52;
+  --label: #b9a8cc;
+  --value: #d9c0f2;
+  --muted: #c3b5d1;
+  --kbd-bg: #40384f;
+  --kbd-border: #665a7c;
+  --kbd-text: #eadff0;
+  --overlay-bg: rgba(43, 38, 54, 0.82);
+  --danger: #ffb3c6;
+  --shadow: rgba(0, 0, 0, 0.35);
+}
+
+[data-skin="pastel"] .title span {
+  color: color-mix(in srgb, var(--c) 80%, white);
+  text-shadow: 1px 2px 0 var(--shadow);
+}
+
+[data-skin="pastel"] #board,
+[data-skin="pastel"] #next-canvas,
+[data-skin="pastel"] .preview { border-radius: 12px; }
+[data-skin="pastel"] .toggle,
+[data-skin="pastel"] #skin-select,
+[data-skin="pastel"] .mode-btn,
+[data-skin="pastel"] #restart-btn { border-radius: 14px; }
+
+[data-skin="pixel"] {
+  --bg: #1d2b53;
+  --text: #fff1e8;
+  --board-bg: #0b1026;
+  --border: #83769c;
+  --grid: #1a2244;
+  --label: #ff9d81;
+  --value: #ffec27;
+  --muted: #c2c3c7;
+  --kbd-bg: #2a3b6e;
+  --kbd-border: #83769c;
+  --kbd-text: #fff1e8;
+  --overlay-bg: rgba(11, 16, 38, 0.85);
+  --danger: #ff5a7a;
+  --btn-bg: #ffec27;
+  --btn-hover: #fff59a;
+  --btn-text: #1d2b53;
+  --shadow: rgba(0, 0, 0, 0.6);
+}
+
+[data-skin="pixel"][data-theme="light"] {
+  --bg: #fff1e8;
+  --text: #1d2b53;
+  --board-bg: #fffaf6;
+  --border: #5f574f;
+  --grid: #eaddd3;
+  --label: #7e2553;
+  --value: #1d4ed8;
+  --muted: #5f574f;
+  --kbd-bg: #ffdfc9;
+  --kbd-border: #5f574f;
+  --kbd-text: #1d2b53;
+  --overlay-bg: rgba(255, 241, 232, 0.85);
+  --danger: #b0003a;
+  --btn-bg: #1d2b53;
+  --btn-hover: #35488a;
+  --btn-text: #fff1e8;
+  --shadow: rgba(0, 0, 0, 0.25);
+}
+
+[data-skin="pixel"] .title,
+[data-skin="pixel"] #overlay-title { font-family: 'Courier New', Courier, monospace; }
+[data-skin="pixel"] .title span { text-shadow: 3px 3px 0 var(--shadow); }
+[data-skin="pixel"] #board { box-shadow: 6px 6px 0 var(--shadow); }
+[data-skin="pixel"] #board,
+[data-skin="pixel"] #next-canvas,
+[data-skin="pixel"] .preview,
+[data-skin="pixel"] .energy,
+[data-skin="pixel"] .toggle,
+[data-skin="pixel"] #skin-select,
+[data-skin="pixel"] .mode-btn,
+[data-skin="pixel"] #restart-btn,
+[data-skin="pixel"] kbd { border-radius: 0; }
+
 #hold-section.locked canvas { opacity: 0.35; }
