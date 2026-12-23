@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Menú de pausa](#menú-de-pausa)
   - [Modos y desafíos](#modos-y-desafíos)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
@@ -48,7 +49,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Combos, T-spins, Back-to-Back y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonificaciones](#combos-y-bonificaciones)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **[Menú de pausa](#menú-de-pausa)** y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
@@ -94,11 +95,29 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar en sentido horario (ver [Modos](#modos-y-desafíos)) |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Abrir o cerrar el menú de pausa |
 | `M`       | Activar / silenciar el sonido     |
 | `E`       | Abrir el menú de habilidades (con la barra llena) |
 | `1`–`4`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
 | `C` / `Shift` | Reservar la pieza (hold) o intercambiarla con la reservada; una vez por pieza |
+
+---
+
+## Menú de pausa
+
+`P` o `Esc` detienen la partida y abren el menú. Con el menú abierto las teclas de juego no hacen nada, y al reanudar, una tecla que ya venía pulsada no actúa hasta volver a pulsarla.
+
+| Opción | Efecto |
+| ------ | ------ |
+| Reanudar | Vuelve a la partida (igual que `P` o `Esc`) |
+| Reiniciar | Empieza una partida nueva del mismo modo sin recargar la página |
+| Ver controles | Muestra la lista de teclas; `Volver` o `Esc` regresan al menú |
+| Nivel inicial | Nivel (1–10) con el que empieza la **próxima** partida; no cambia la actual |
+| Cambiar modo | Vuelve al menú de modos |
+
+El nivel inicial se aplica a todos los modos salvo Rotación inversa, que siempre empieza en el nivel 4. Se conserva al reiniciar o cambiar de modo, pero no al recargar la página. Empezar más alto acelera la caída y multiplica más la puntuación; el nivel sigue subiendo uno cada 10 líneas.
+
+Con el menú de habilidades abierto, `Esc` solo lo cierra.
 
 ---
 
@@ -269,6 +288,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `MAX_START_LEVEL` | Mayor nivel inicial elegible en la pausa | `10`               |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `ENERGY_MAX`   | Líneas para llenar la barra de energía   | `5`                   |

@@ -214,6 +214,9 @@ let powerupPending, singlePending, freezeLeft, effects;
 let combo, backToBack, lastRotated, popup;
 let audioCtx = null, muted = false;
 let mode = MODES.classic;  // sobrevive a init(): reiniciar repite el mismo modo
+let selectedStartLevel = 1; // elegido en la pausa; sobrevive a init()
+let gameStartLevel;         // nivel inicial de la partida en curso
+const gameKeys = new Set(); // teclas pulsadas jugando: solo ellas pueden autorrepetir
 let elapsed, garbageLeft, menuOpen;
 let energy, abilityMenuOpen, previewLeft, slowLeft;
 let queue;     // tipos de las piezas que siguen a next
@@ -606,7 +609,7 @@ function lockPiece() {
 // ---- Desafíos ----
 
 function levelFor(totalLines) {
-  return (mode.startLevel ?? 1) + Math.floor(totalLines / 10);
+  return gameStartLevel + Math.floor(totalLines / 10);
 }
 
 function speedFor(currentLevel) {
@@ -782,6 +785,7 @@ function openAbilities() {
 
 function closeAbilities() {
   abilityMenuOpen = false;
+  gameKeys.clear();
   overlay.classList.add('hidden');
   lastTime = performance.now();
   loop(lastTime);
@@ -1012,6 +1016,9 @@ function showOverlay(title, detail) {
   overlayTitle.classList.remove('won');
   overlayScore.textContent = detail;
   modeMenu.hidden = true;
+  pauseMenu.hidden = true;
+  controlsView.hidden = true;
+  overlay.classList.remove('paused');
   restartBtn.hidden = false;
   menuBtn.hidden = false;
   overlay.classList.remove('hidden');
@@ -1046,17 +1053,68 @@ function buildMenu() {
   }
 }
 
+// ---- Menú de pausa ----
+
+const MAX_START_LEVEL = 10; // desde el 11 la velocidad ya está en su mínimo
+const pauseMenu = document.getElementById('pause-menu');
+const resumeBtn = document.getElementById('resume-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const controlsView = document.getElementById('controls-view');
+const controlsBackBtn = document.getElementById('controls-back-btn');
+const startLevelSelect = document.getElementById('start-level');
+const startLevelNote = document.getElementById('start-level-note');
+
+function showPauseMenu() {
+  showOverlay('PAUSA', '');
+  overlay.classList.add('paused');
+  pauseMenu.hidden = false;
+  startLevelSelect.value = String(selectedStartLevel);
+  startLevelNote.textContent = mode.startLevel
+    ? `${mode.name} siempre empieza en el nivel ${mode.startLevel}`
+    : 'Se aplica a la próxima partida';
+}
+
+function showControls() {
+  overlayTitle.textContent = 'CONTROLES';
+  pauseMenu.hidden = true;
+  restartBtn.hidden = true;
+  menuBtn.hidden = true;
+  controlsView.hidden = false;
+}
+
 function togglePause() {
   if (gameOver || menuOpen || abilityMenuOpen) return;
   paused = !paused;
   if (!paused) {
+    // Un control del menú con el foco seguiría recibiendo las teclas del juego
+    document.activeElement?.blur();
+    gameKeys.clear();
     overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    showOverlay('PAUSA', '');
+    showPauseMenu();
   }
+}
+
+function buildPauseMenu() {
+  for (let n = 1; n <= MAX_START_LEVEL; n++) startLevelSelect.add(new Option(n, n));
+  // Con teclado cada flecha dispara change: se conserva el foco hasta reanudar
+  let byKeyboard = false;
+  startLevelSelect.addEventListener('keydown', () => { byKeyboard = true; });
+  startLevelSelect.addEventListener('pointerdown', () => { byKeyboard = false; });
+  startLevelSelect.addEventListener('change', () => {
+    selectedStartLevel = Number(startLevelSelect.value);
+    if (!byKeyboard) startLevelSelect.blur();
+  });
+  const onClick = (button, action) => button.addEventListener('click', () => {
+    button.blur(); // evita que Space/Enter repitan el clic
+    action();
+  });
+  onClick(resumeBtn, togglePause);
+  onClick(controlsBtn, showControls);
+  onClick(controlsBackBtn, showPauseMenu);
 }
 
 function loop(ts) {
@@ -1114,6 +1172,8 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
+  gameStartLevel = mode.startLevel ?? selectedStartLevel;
+  gameKeys.clear();
   level = levelFor(0);
   elapsed = 0;
   garbageLeft = mode.garbageEvery ?? 0;
@@ -1150,15 +1210,27 @@ function init() {
 
 document.addEventListener('keydown', e => {
   ensureAudio();
-  if (e.code === 'KeyM') { setMuted(!muted); return; }
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyM') { if (!e.repeat) setMuted(!muted); return; }
+  if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
   if (abilityMenuOpen) {
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (digit) chooseAbility(Number(digit[1]) - 1);
     else if (e.code === 'Escape' || e.code === 'KeyE') closeAbilities();
     return;
   }
+  if (e.code === 'Escape') {
+    if (e.repeat) return;
+    if (controlsView.hidden || !paused) togglePause();
+    else showPauseMenu();
+    return;
+  }
   if (paused || gameOver || menuOpen) return;
+  // Una tecla que venía pulsada desde un menú no actúa hasta volver a pulsarla
+  if (!e.repeat) gameKeys.add(e.code);
+  else if (!gameKeys.has(e.code)) {
+    if (e.code === 'Space') e.preventDefault();
+    return;
+  }
   if (e.code === 'KeyE') { openAbilities(); return; }
   switch (e.code) {
     case 'KeyC':
@@ -1214,6 +1286,7 @@ loadTheme();
 loadSound();
 buildMenu();
 buildAbilityMenu();
+buildPauseMenu();
 
 init();
 openMenu();
