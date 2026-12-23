@@ -20,6 +20,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Modos y desafíos](#modos-y-desafíos)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
+  - [Habilidades](#habilidades)
   - [Combos y bonificaciones](#combos-y-bonificaciones)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
@@ -49,6 +50,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
+- **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
 
 ---
@@ -94,6 +96,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 | `M`       | Activar / silenciar el sonido     |
+| `E`       | Abrir el menú de habilidades (con la barra llena) |
+| `1`–`5`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
+| `C`       | Recuperar la pieza reservada      |
 
 ---
 
@@ -142,6 +147,20 @@ Cada vez que se cruza un múltiplo de 5 líneas, en `NEXT` aparece una pieza esp
 **Comodines (★):** cada comodín compensa un hueco de su fila. Una fila con 2 comodines se elimina aunque le falten hasta 2 celdas.
 
 **Puntuación:** Bomba y Rayo dan 10 puntos × nivel por bloque destruido (no cuentan como líneas). Las líneas que se completen tras un efecto puntúan con normalidad.
+
+---
+
+## Habilidades
+
+Cada línea eliminada suma 1 punto de energía, hasta 5. Con la barra llena, `E` (o el botón `Activar`) detiene la partida para elegir una habilidad, que consume toda la energía.
+
+| Habilidad | Efecto |
+| --------- | ------ |
+| 1. Visión | Muestra las siguientes 5 piezas durante 5 colocaciones. Los premios (1 × 1 y power-ups) se cuelan delante |
+| 2. Intercambio | Cambia la pieza actual por otra distinta al azar, que sale desde arriba. No sirve con la 1 × 1 ni los power-ups |
+| 3. Cámara lenta | La caída automática va 3 veces más despacio durante 10 s. No afecta al cronómetro de los desafíos |
+| 4. Deshacer | Retira la última pieza colocada, con sus líneas y puntos, y la devuelve arriba. Solo un paso |
+| 5. Reservar | Guarda la pieza actual. `C` la recupera cuando quieras y la que tenías en juego pasa a `NEXT` |
 
 ---
 
@@ -253,6 +272,9 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
+| `ENERGY_MAX`   | Líneas para llenar la barra de energía   | `5`                   |
+| `PREVIEW_COUNT` / `PREVIEW_TURNS` | Piezas y duración de Visión | `5` / `5` |
+| `SLOW_MS` / `SLOW_FACTOR` | Duración y factor de Cámara lenta | `10000` / `3` |
 | `CELL_SCORE`   | Puntos por bloque destruido              | `10`                  |
 | `PENTOMINO_CHANCE` | Probabilidad de que salga un pentominó | `0.1`              |
 | `SPRINT_LINES` / `SPRINT_MS` | Objetivo y tiempo de Contrarreloj | `40` / `120000` |
