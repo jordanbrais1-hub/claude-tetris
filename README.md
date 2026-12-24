@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Skins](#skins)
   - [Modos y desafíos](#modos-y-desafíos)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
@@ -52,6 +53,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
+- **Skins visuales** seleccionables en el panel lateral (ver [Skins](#skins)).
 
 ---
 
@@ -99,6 +101,21 @@ Después abre `http://localhost:8000` en el navegador.
 | `E`       | Abrir el menú de habilidades (con la barra llena) |
 | `1`–`4`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
 | `C` / `Shift` | Reservar la pieza (hold) o intercambiarla con la reservada; una vez por pieza |
+
+---
+
+## Skins
+
+El selector `SKIN` del panel izquierdo cambia la apariencia al instante, sin recargar ni reiniciar la partida. La elección se guarda en `localStorage`.
+
+| Skin | Apariencia |
+| ---- | ---------- |
+| Retro | Bloques cuadrados de colores planos (por defecto) |
+| Neon | Fondo negro y bloques con borde brillante (`shadowBlur`). Desactiva el modo claro/oscuro |
+| Pastel | Colores suaves y bordes redondeados |
+| Pixel art | Textura de píxeles sobre cada bloque, tipografía monoespaciada |
+
+Cada skin es una entrada de `SKINS` en `game.js` (paleta `colors` y función `paint`) más, si hace falta, un bloque `[data-skin="..."]` en `style.css`. Una paleta nueva debe tener los mismos índices que `COLORS`.
 
 ---
 
@@ -267,6 +284,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
+| `NEON_COLORS` / `PASTEL_COLORS` | Paletas de los skins Neon y Pastel | 20 colores |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |

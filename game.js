@@ -28,6 +28,21 @@ const COLORS = [
   '#616161', // Basura (desafíos)
 ];
 
+// Paletas alternativas: mismos índices que COLORS
+const NEON_COLORS = [
+  null,
+  '#00f0ff', '#fff200', '#d94bff', '#39ff6a', '#ff3860', '#3d8bff', '#ff9f1c',
+  '#c8d6ff', '#b6ff00', '#00ffc3', '#7a6bff', '#ff4fd8', '#f5f7ff',
+  '#ff6a3d', '#a259ff', '#ff2e93', '#ffab5e', '#38c8ff', '#8fa3c7', '#6f7488',
+];
+
+const PASTEL_COLORS = [
+  null,
+  '#a8e6ef', '#ffeaa7', '#d9b8f0', '#bfe8c0', '#f7b2b2', '#b8d4fa', '#ffd3a8',
+  '#d5d5de', '#dcedb5', '#a9ded6', '#bcc3ef', '#f9c4d9', '#e8eef2',
+  '#ffc1ad', '#c3b1ee', '#f6a9c4', '#d3bcb2', '#aedcf7', '#bccbd4', '#b9b4bc',
+];
+
 const STANDARD_TYPES = [1, 2, 3, 4, 5, 6, 7, 8];
 const PENTOMINO_TYPES = [9, 10, 11];
 const PENTOMINO_CHANCE = 0.1; // probabilidad de que la siguiente pieza sea un pentominó
@@ -187,6 +202,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
+const skinMenu = document.getElementById('skin-menu');
 const powerupEl = document.getElementById('powerup');
 const comboEl = document.getElementById('combo');
 const soundToggle = document.getElementById('sound-toggle');
@@ -208,6 +224,7 @@ const queueCanvas = document.getElementById('queue-canvas');
 const queueCtx = queueCanvas.getContext('2d');
 
 let gridColor = '#22222e';
+let skin;  // entrada activa de SKINS; sobrevive a init()
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let powerupPending, singlePending, freezeLeft, effects;
@@ -853,24 +870,100 @@ function updatePowerupHUD() {
   if (powerupEl.textContent !== text) powerupEl.textContent = text;
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
+// ---- Skins ----
+// Cada paint* dibuja una celda cuya esquina superior izquierda es (px, py).
+// drawBlock() las envuelve en save/restore, así que pueden cambiar el contexto.
+
+function paintRetro(context, px, py, size, color) {
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+// Interior translúcido y borde brillante con resplandor
+function paintNeon(context, px, py, size, color) {
+  const alpha = context.globalAlpha;
+  context.fillStyle = color;
+  context.globalAlpha = alpha * 0.25;
+  context.fillRect(px + 3, py + 3, size - 6, size - 6);
+  context.globalAlpha = alpha;
+  context.shadowColor = color;
+  context.shadowBlur = size * 0.45;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+}
+
+function paintPastel(context, px, py, size, color) {
+  const radius = size * 0.28;
+  context.fillStyle = color;
+  context.beginPath();
+  context.roundRect(px + 1, py + 1, size - 2, size - 2, radius);
+  context.fill();
+  // contorno para que no se pierdan sobre el fondo claro
+  context.strokeStyle = 'rgba(0,0,0,0.18)';
+  context.lineWidth = 1;
+  context.stroke();
+  // brillo suave en la mitad superior
+  context.fillStyle = 'rgba(255,255,255,0.35)';
+  context.beginPath();
+  context.roundRect(px + size * 0.18, py + size * 0.14, size * 0.64, size * 0.22, size * 0.11);
+  context.fill();
+}
+
+// Textura sobre una rejilla de 8×8: '+' aclara y '-' oscurece
+const PIXEL_PATTERN = [
+  '+++++++-',
+  '+......-',
+  '+.++...-',
+  '+.+..-.-',
+  '+....-.-',
+  '+..-...-',
+  '+.....+-',
+  '--------',
+];
+const PIXEL_SHADES = { '+': 'rgba(255,255,255,0.4)', '-': 'rgba(0,0,0,0.35)' };
+
+function paintPixel(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.fillRect(px, py, size, size);
+  // Bordes redondeados a píxeles enteros para que no queden costuras
+  const edge = i => Math.round((i * size) / PIXEL_PATTERN.length);
+  PIXEL_PATTERN.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      const shade = PIXEL_SHADES[row[c]];
+      if (!shade) continue;
+      context.fillStyle = shade;
+      context.fillRect(px + edge(c), py + edge(r), edge(c + 1) - edge(c), edge(r + 1) - edge(r));
+    }
+  });
+}
+
+const SKINS = {
+  retro: { name: 'Retro', colors: COLORS, paint: paintRetro },
+  // ghostAlpha mayor: sobre negro, el borde fino casi no se ve con 0.2
+  neon: { name: 'Neon', colors: NEON_COLORS, paint: paintNeon, iconColor: '#ffffff', ghostAlpha: 0.35 },
+  pastel: { name: 'Pastel', colors: PASTEL_COLORS, paint: paintPastel, ghostAlpha: 0.5 },
+  pixel: { name: 'Pixel art', colors: COLORS, paint: paintPixel },
+};
+
+function drawBlock(context, x, y, colorIndex, size, alpha) {
+  if (!colorIndex) return;
+  context.save();
+  context.globalAlpha = alpha ?? 1;
+  skin.paint(context, x * size, y * size, size, skin.colors[colorIndex]);
   const icon = colorIndex === WILD ? '★' : colorIndex === STONE ? '▣' : POWERUPS[colorIndex]?.icon;
   if (icon) {
+    context.shadowBlur = 0;
     context.font = `${Math.floor(size * 0.6)}px system-ui, sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = '#37474f';
+    context.fillStyle = skin.iconColor ?? '#37474f';
     context.fillText(icon, x * size + size / 2, y * size + size / 2 + 1);
   }
-  context.globalAlpha = 1;
+  context.restore();
 }
 
 function drawGrid() {
@@ -910,7 +1003,7 @@ function draw() {
     for (let r = 0; r < current.shape.length; r++)
       for (let c = 0; c < current.shape[r].length; c++)
         if (current.shape[r][c])
-          drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+          drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, skin.ghostAlpha ?? 0.2);
   }
 
   // current piece
@@ -1096,12 +1189,51 @@ function loop(ts) {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem('theme', theme); } catch (e) { /* almacenamiento no disponible */ }
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
   const light = theme === 'light';
   themeToggle.textContent = light ? 'Modo oscuro' : 'Modo claro';
   themeToggle.setAttribute('aria-pressed', String(light));
+  repaint();
+}
+
+// Tras cambiar de tema o de skin: relee el color de la rejilla y redibuja
+function repaint() {
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
   // Con el juego en pausa o terminado el bucle no repinta
   if (current && next) { draw(); drawNext(); }
+}
+
+function applySkin(id) {
+  skin = SKINS[id];
+  document.documentElement.dataset.skin = id;
+  try { localStorage.setItem('skin', id); } catch (e) { /* almacenamiento no disponible */ }
+  for (const button of skinMenu.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.option === id));
+  }
+  // Neon impone fondo negro: el modo claro/oscuro no tiene efecto
+  themeToggle.disabled = id === 'neon';
+  themeToggle.title = themeToggle.disabled ? 'Neon usa siempre fondo negro' : '';
+  repaint();
+}
+
+function loadSkin() {
+  let saved = null;
+  try { saved = localStorage.getItem('skin'); } catch (e) { /* ignorar */ }
+  applySkin(Object.hasOwn(SKINS, saved) ? saved : 'retro');
+}
+
+function buildSkinMenu() {
+  for (const [id, option] of Object.entries(SKINS)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toggle';
+    button.dataset.option = id;
+    button.textContent = option.name;
+    button.addEventListener('click', () => {
+      button.blur(); // evita que Space repita el clic
+      applySkin(id);
+    });
+    skinMenu.append(button);
+  }
 }
 
 function loadTheme() {
@@ -1210,6 +1342,8 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Space/P actúen sobre el botón enfocado
 });
 
+buildSkinMenu();
+loadSkin();
 loadTheme();
 loadSound();
 buildMenu();
