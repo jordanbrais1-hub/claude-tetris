@@ -59,6 +59,9 @@ const SLOW_FACTOR = 3;
 const STONE = 19;
 const GARBAGE = 20;
 
+// Más allá de este nivel la caída ya no acelera
+const MAX_START_LEVEL = 11;
+
 const SPRINT_LINES = 40;
 const SPRINT_MS = 120000;
 const GARBAGE_EVERY_MS = 10000;
@@ -206,6 +209,15 @@ const holdCtx = holdCanvas.getContext('2d');
 const queueSection = document.getElementById('queue-section');
 const queueCanvas = document.getElementById('queue-canvas');
 const queueCtx = queueCanvas.getContext('2d');
+const pauseMenuEl = document.getElementById('pause-menu');
+const pauseMainEl = document.getElementById('pause-main');
+const pauseControlsEl = document.getElementById('pause-controls');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backBtn = document.getElementById('back-btn');
+const startLevelSelect = document.getElementById('start-level');
+const startLevelNote = document.getElementById('start-level-note');
 
 let gridColor = '#22222e';
 
@@ -215,6 +227,9 @@ let combo, backToBack, lastRotated, popup;
 let audioCtx = null, muted = false;
 let mode = MODES.classic;  // sobrevive a init(): reiniciar repite el mismo modo
 let elapsed, garbageLeft, menuOpen;
+let nextStartLevel = 1;  // elegido en la pausa; sobrevive a init()
+let baseLevel;           // nivel inicial de la partida en curso
+const playKeys = new Set();  // teclas pulsadas durante el juego desde la última interrupción
 let energy, abilityMenuOpen, previewLeft, slowLeft;
 let queue;     // tipos de las piezas que siguen a next
 let held;      // tipo de la pieza reservada, o null
@@ -606,7 +621,7 @@ function lockPiece() {
 // ---- Desafíos ----
 
 function levelFor(totalLines) {
-  return (mode.startLevel ?? 1) + Math.floor(totalLines / 10);
+  return baseLevel + Math.floor(totalLines / 10);
 }
 
 function speedFor(currentLevel) {
@@ -771,6 +786,7 @@ function undoLastMove() {
 function openAbilities() {
   if (paused || gameOver || menuOpen || abilityMenuOpen || energy < ENERGY_MAX) return;
   cancelAnimationFrame(animId);
+  playKeys.clear();
   showOverlay('HABILIDAD', 'Elige con 1-4 · Esc para volver');
   abilityMenuOpen = true;
   overlay.classList.add('abilities');
@@ -1007,6 +1023,7 @@ function showOverlay(title, detail) {
   menuOpen = false;
   abilityMenuOpen = false;
   abilityMenuEl.hidden = true;
+  pauseMenuEl.hidden = true;
   overlay.classList.remove('abilities');
   overlayTitle.textContent = title;
   overlayTitle.classList.remove('won');
@@ -1050,13 +1067,37 @@ function togglePause() {
   if (gameOver || menuOpen || abilityMenuOpen) return;
   paused = !paused;
   if (!paused) {
+    document.activeElement?.blur(); // las teclas vuelven a ser del juego
     overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    showOverlay('PAUSA', '');
+    playKeys.clear();
+    openPauseMenu();
   }
+}
+
+function openPauseMenu() {
+  showOverlay('PAUSA', '');
+  restartBtn.hidden = true; // el menú de pausa trae el suyo
+  pauseMenuEl.hidden = false;
+  startLevelSelect.value = String(nextStartLevel);
+  startLevelNote.textContent = mode.startLevel
+    ? `${mode.name} empieza siempre en el nivel ${mode.startLevel}`
+    : 'Se aplica a la próxima partida';
+  showControls(false);
+}
+
+// Alterna entre las opciones de pausa y la lista de teclas
+function showControls(show) {
+  pauseMainEl.hidden = show;
+  pauseControlsEl.hidden = !show;
+  menuBtn.hidden = show;
+}
+
+function buildStartLevelSelect() {
+  for (let n = 1; n <= MAX_START_LEVEL; n++) startLevelSelect.add(new Option(String(n), String(n)));
 }
 
 function loop(ts) {
@@ -1111,9 +1152,11 @@ function loadTheme() {
 }
 
 function init() {
+  playKeys.clear();
   board = createBoard();
   score = 0;
   lines = 0;
+  baseLevel = mode.startLevel ?? nextStartLevel;
   level = levelFor(0);
   elapsed = 0;
   garbageLeft = mode.garbageEvery ?? 0;
@@ -1151,7 +1194,15 @@ function init() {
 document.addEventListener('keydown', e => {
   ensureAudio();
   if (e.code === 'KeyM') { setMuted(!muted); return; }
-  if (e.code === 'KeyP') { togglePause(); return; }
+  // Con el menú de habilidades abierto, Esc solo lo cierra
+  if (e.code === 'KeyP' || (e.code === 'Escape' && !abilityMenuOpen)) {
+    e.preventDefault();
+    if (e.repeat) return;
+    const inControls = paused && !menuOpen && !pauseControlsEl.hidden;
+    if (e.code === 'Escape' && inControls) showControls(false);
+    else togglePause();
+    return;
+  }
   if (abilityMenuOpen) {
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (digit) chooseAbility(Number(digit[1]) - 1);
@@ -1159,6 +1210,9 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (paused || gameOver || menuOpen) return;
+  // Una tecla mantenida desde un menú no actúa hasta volver a pulsarla
+  if (!e.repeat) playKeys.add(e.code);
+  else if (!playKeys.has(e.code)) { e.preventDefault(); return; }
   if (e.code === 'KeyE') { openAbilities(); return; }
   switch (e.code) {
     case 'KeyC':
@@ -1196,6 +1250,27 @@ restartBtn.addEventListener('click', () => {
   restartBtn.blur();
   init();
 });
+resumeBtn.addEventListener('click', () => {
+  ensureAudio();
+  togglePause();
+});
+pauseRestartBtn.addEventListener('click', () => {
+  ensureAudio();
+  pauseRestartBtn.blur();
+  init();
+});
+controlsBtn.addEventListener('click', () => {
+  controlsBtn.blur();
+  showControls(true);
+});
+backBtn.addEventListener('click', () => {
+  backBtn.blur();
+  showControls(false);
+});
+startLevelSelect.addEventListener('change', () => {
+  nextStartLevel = Number(startLevelSelect.value);
+  startLevelSelect.blur();
+});
 menuBtn.addEventListener('click', () => {
   menuBtn.blur();
   openMenu();
@@ -1214,6 +1289,7 @@ loadTheme();
 loadSound();
 buildMenu();
 buildAbilityMenu();
+buildStartLevelSelect();
 
 init();
 openMenu();
