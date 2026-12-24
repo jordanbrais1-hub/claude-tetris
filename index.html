@@ -28,6 +28,11 @@
           <span class="label">PRÓXIMAS</span>
           <canvas id="queue-canvas" class="preview" width="120" height="280"></canvas>
         </div>
+
+        <div class="panel-section">
+          <span class="label">SKIN</span>
+          <div class="skin-menu" id="skin-menu" role="group" aria-label="Skin"></div>
+        </div>
       </aside>
 
       <canvas id="board" width="300" height="600"></canvas>
@@ -79,7 +84,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd>/<kbd>Esc</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
             <li><kbd>E</kbd> habilidad</li>
             <li><kbd>C</kbd>/<kbd>Shift</kbd> hold</li>
@@ -95,12 +100,57 @@
 
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
-        <p id="overlay-score"></p>
-        <div id="mode-menu" class="mode-menu" hidden></div>
-        <div id="ability-menu" class="mode-menu" hidden></div>
-        <button id="restart-btn" class="overlay-btn" type="button">Reiniciar</button>
-        <button id="menu-btn" class="toggle" type="button">Cambiar modo</button>
+        <div class="overlay-main">
+          <p id="overlay-title">GAME OVER</p>
+          <p id="overlay-score"></p>
+          <form id="record-form" class="record-form" hidden>
+            <label for="record-name" id="record-rank"></label>
+            <div>
+              <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" />
+              <button class="toggle" type="submit">Guardar</button>
+            </div>
+          </form>
+          <div id="mode-menu" class="mode-menu" hidden></div>
+          <div id="ability-menu" class="mode-menu" hidden></div>
+          <div id="pause-menu" hidden>
+            <div id="pause-main" class="pause-view">
+              <button id="resume-btn" class="overlay-btn" type="button">Reanudar</button>
+              <button id="pause-restart-btn" class="toggle" type="button">Reiniciar</button>
+              <button id="controls-btn" class="toggle" type="button">Ver controles</button>
+              <label class="start-level">Nivel inicial
+                <select id="start-level" class="toggle" aria-describedby="start-level-note"></select>
+              </label>
+              <span id="start-level-note" class="objective"></span>
+            </div>
+            <div id="pause-controls" class="pause-view controls" hidden>
+              <ul>
+                <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+                <li><kbd>↑</kbd>/<kbd>X</kbd> rotar</li>
+                <li><kbd>↓</kbd> bajar</li>
+                <li><kbd>Space</kbd> caída instantánea</li>
+                <li><kbd>C</kbd>/<kbd>Shift</kbd> hold</li>
+                <li><kbd>E</kbd> habilidad</li>
+                <li><kbd>1</kbd>–<kbd>4</kbd> elegir habilidad</li>
+                <li><kbd>P</kbd>/<kbd>Esc</kbd> pausa</li>
+                <li><kbd>M</kbd> sonido</li>
+              </ul>
+              <button id="back-btn" class="toggle" type="button">Volver</button>
+            </div>
+          </div>
+          <button id="restart-btn" class="overlay-btn" type="button">Reiniciar</button>
+          <button id="menu-btn" class="toggle" type="button">Cambiar modo</button>
+        </div>
+
+        <section id="records" class="records" aria-label="Records" hidden>
+          <span class="label">TOP 5</span>
+          <ol id="records-list"></ol>
+          <p id="records-empty">Aún no hay puntuaciones</p>
+          <dl>
+            <div><dt>Mejor combo</dt><dd id="best-combo">—</dd></div>
+            <div><dt>Máx. líneas</dt><dd id="max-lines">0</dd></div>
+          </dl>
+          <button id="reset-records-btn" class="toggle" type="button">Borrar records</button>
+        </section>
       </div>
     </div>
   </div>

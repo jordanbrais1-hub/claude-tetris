@@ -17,11 +17,13 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Skins](#skins)
   - [Modos y desafíos](#modos-y-desafíos)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
   - [Habilidades](#habilidades)
   - [Combos y bonificaciones](#combos-y-bonificaciones)
+  - [Tabla de records](#tabla-de-records)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -48,10 +50,12 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Combos, T-spins, Back-to-Back y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonificaciones](#combos-y-bonificaciones)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- [**Menú de pausa**](#menú-de-pausa) y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
+- **Tabla de records** local (ver [Tabla de records](#tabla-de-records)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
+- **Skins visuales** seleccionables en el panel lateral (ver [Skins](#skins)).
 
 ---
 
@@ -94,17 +98,42 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar en sentido horario (ver [Modos](#modos-y-desafíos)) |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir el menú de pausa / reanudar |
 | `M`       | Activar / silenciar el sonido     |
 | `E`       | Abrir el menú de habilidades (con la barra llena) |
 | `1`–`4`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
 | `C` / `Shift` | Reservar la pieza (hold) o intercambiarla con la reservada; una vez por pieza |
 
+### Menú de pausa
+
+- **Reanudar:** vuelve a la partida.
+- **Reiniciar:** empieza de nuevo en el mismo modo, sin recargar la página.
+- **Ver controles:** muestra las teclas dentro del menú (`Esc` o `Volver` regresan).
+- **Nivel inicial:** de 1 a 11; se aplica a la próxima partida, no a la actual. Rotación inversa empieza siempre en el nivel 4.
+- **Cambiar modo:** vuelve al menú de modos.
+
+Mientras el menú está abierto el juego ignora los controles, y una tecla mantenida al reanudar no actúa hasta que se vuelve a pulsar.
+
+---
+
+## Skins
+
+El selector `SKIN` del panel izquierdo cambia la apariencia al instante, sin recargar ni reiniciar la partida. La elección se guarda en `localStorage`.
+
+| Skin | Apariencia |
+| ---- | ---------- |
+| Retro | Bloques cuadrados de colores planos (por defecto) |
+| Neon | Fondo negro y bloques con borde brillante (`shadowBlur`). Desactiva el modo claro/oscuro |
+| Pastel | Colores suaves y bordes redondeados |
+| Pixel art | Textura de píxeles sobre cada bloque, tipografía monoespaciada |
+
+Cada skin es una entrada de `SKINS` en `game.js` (paleta `colors` y función `paint`) más, si hace falta, un bloque `[data-skin="..."]` en `style.css`. Una paleta nueva debe tener los mismos índices que `COLORS`.
+
 ---
 
 ## Modos y desafíos
 
-Al abrir el juego se elige un modo. Desde la pausa o el final de la partida, `Cambiar modo` vuelve a ese menú y `Reiniciar` repite el actual.
+Al abrir el juego se elige un modo. Desde el [menú de pausa](#menú-de-pausa) o el final de la partida, `Cambiar modo` vuelve a ese menú y `Reiniciar` repite el actual.
 
 | Modo | Objetivo | Reglas |
 | ---- | -------- | ------ |
@@ -181,6 +210,18 @@ Cada línea eliminada suma 1 punto de energía, hasta 5. Con la barra llena, `E`
 
 ---
 
+## Tabla de records
+
+La pantalla de inicio y el final de la partida muestran las 5 mejores puntuaciones, el mejor combo y el máximo de líneas conseguidas en una partida. La tabla es común a todos los modos y cada entrada indica en cuál se logró.
+
+- Si la puntuación entra en el top, se resalta y aparece un campo para escribir el nombre (12 caracteres como máximo). La entrada se guarda aunque no se escriba nada, con el último nombre usado o `Anónimo`.
+- Solo cuentan las partidas terminadas: reiniciar o cambiar de modo desde la pausa no registra nada.
+- `Borrar records` elimina la tabla y las marcas, previa confirmación.
+
+Todo se guarda en `localStorage`, así que es propio de cada navegador.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -208,7 +249,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación** (`scoreTurn`): aplica los [combos y bonificaciones](#combos-y-bonificaciones) sobre la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual (a partir de la quinta línea simultánea, +200 por línea); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel parte del inicial elegido y sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
@@ -267,13 +308,16 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
+| `NEON_COLORS` / `PASTEL_COLORS` | Paletas de los skins Neon y Pastel | 20 colores |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `TOP_SIZE`     | Puntuaciones que guarda la tabla (el título `TOP 5` está en `index.html`) | `5` |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `ENERGY_MAX`   | Líneas para llenar la barra de energía   | `5`                   |
 | `PREVIEW_COUNT` / `PREVIEW_TURNS` | Piezas y duración de Visión | `5` / `5` |
 | `SLOW_MS` / `SLOW_FACTOR` | Duración y factor de Cámara lenta | `10000` / `3` |
+| `MAX_START_LEVEL` | Nivel inicial más alto seleccionable | `11`            |
 | `CELL_SCORE`   | Puntos por bloque destruido              | `10`                  |
 | `PENTOMINO_CHANCE` | Probabilidad de que salga un pentominó | `0.1`              |
 | `SPRINT_LINES` / `SPRINT_MS` | Objetivo y tiempo de Contrarreloj | `40` / `120000` |
