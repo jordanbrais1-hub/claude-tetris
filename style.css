@@ -179,6 +179,12 @@ kbd {
 }
 
 .overlay-box {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.overlay-main {
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -319,3 +325,94 @@ kbd {
 }
 
 #hold-section.locked canvas { opacity: 0.35; }
+
+/* ---- Records ---- */
+.records {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--board-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.records ol {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.records li::marker {
+  color: var(--muted);
+}
+
+.records li strong {
+  float: right;
+  font-family: 'Courier New', Courier, monospace;
+  color: var(--value);
+}
+
+.record-player small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.records li.current,
+.records li.current strong,
+.records li.current small,
+.records dd.current {
+  color: #ffca28;
+}
+
+[data-theme="light"] .records li.current,
+[data-theme="light"] .records li.current strong,
+[data-theme="light"] .records li.current small,
+[data-theme="light"] .records dd.current {
+  color: #9a5b00;
+}
+
+#records-empty {
+  color: var(--muted);
+}
+
+.records dl {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.records dl div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.records dd {
+  font-weight: 700;
+}
+
+.record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.record-form div {
+  display: flex;
+  gap: 6px;
+}
+
+.record-form input {
+  width: 160px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--value);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}

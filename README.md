@@ -22,6 +22,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Power-ups](#power-ups)
   - [Habilidades](#habilidades)
   - [Combos y bonificaciones](#combos-y-bonificaciones)
+  - [Tabla de records](#tabla-de-records)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -51,6 +52,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
+- **Tabla de records** local (ver [Tabla de records](#tabla-de-records)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
 
 ---
@@ -181,6 +183,18 @@ Cada línea eliminada suma 1 punto de energía, hasta 5. Con la barra llena, `E`
 
 ---
 
+## Tabla de records
+
+La pantalla de inicio y el final de la partida muestran las 5 mejores puntuaciones, el mejor combo y el máximo de líneas conseguidas en una partida. La tabla es común a todos los modos y cada entrada indica en cuál se logró.
+
+- Si la puntuación entra en el top, se resalta y aparece un campo para escribir el nombre (12 caracteres como máximo). La entrada se guarda aunque no se escriba nada, con el último nombre usado o `Anónimo`.
+- Solo cuentan las partidas terminadas: reiniciar o cambiar de modo desde la pausa no registra nada.
+- `Borrar records` elimina la tabla y las marcas, previa confirmación.
+
+Todo se guarda en `localStorage`, así que es propio de cada navegador.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -269,6 +283,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `TOP_SIZE`     | Puntuaciones que guarda la tabla (el título `TOP 5` está en `index.html`) | `5` |
 | `POWERUP_EVERY` | Líneas entre piezas especiales          | `5`                   |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `ENERGY_MAX`   | Líneas para llenar la barra de energía   | `5`                   |
