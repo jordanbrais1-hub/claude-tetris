@@ -48,7 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Combos, T-spins, Back-to-Back y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonificaciones](#combos-y-bonificaciones)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- [**Menú de pausa**](#menú-de-pausa) y **Game Over** con opción de reinicio.
 - **Power-ups aleatorios**: cada 5 líneas aparece una pieza especial (ver [Power-ups](#power-ups)).
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
@@ -94,17 +94,27 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar en sentido horario (ver [Modos](#modos-y-desafíos)) |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir el menú de pausa / reanudar |
 | `M`       | Activar / silenciar el sonido     |
 | `E`       | Abrir el menú de habilidades (con la barra llena) |
 | `1`–`4`   | Elegir habilidad (`Esc` o `E` cierra el menú) |
 | `C` / `Shift` | Reservar la pieza (hold) o intercambiarla con la reservada; una vez por pieza |
 
+### Menú de pausa
+
+- **Reanudar:** vuelve a la partida.
+- **Reiniciar:** empieza de nuevo en el mismo modo, sin recargar la página.
+- **Ver controles:** muestra las teclas dentro del menú (`Esc` o `Volver` regresan).
+- **Nivel inicial:** de 1 a 11; se aplica a la próxima partida, no a la actual. Rotación inversa empieza siempre en el nivel 4.
+- **Cambiar modo:** vuelve al menú de modos.
+
+Mientras el menú está abierto el juego ignora los controles, y una tecla mantenida al reanudar no actúa hasta que se vuelve a pulsar.
+
 ---
 
 ## Modos y desafíos
 
-Al abrir el juego se elige un modo. Desde la pausa o el final de la partida, `Cambiar modo` vuelve a ese menú y `Reiniciar` repite el actual.
+Al abrir el juego se elige un modo. Desde el [menú de pausa](#menú-de-pausa) o el final de la partida, `Cambiar modo` vuelve a ese menú y `Reiniciar` repite el actual.
 
 | Modo | Objetivo | Reglas |
 | ---- | -------- | ------ |
@@ -208,7 +218,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación** (`scoreTurn`): aplica los [combos y bonificaciones](#combos-y-bonificaciones) sobre la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual (a partir de la quinta línea simultánea, +200 por línea); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel parte del inicial elegido y sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
@@ -274,6 +284,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ENERGY_MAX`   | Líneas para llenar la barra de energía   | `5`                   |
 | `PREVIEW_COUNT` / `PREVIEW_TURNS` | Piezas y duración de Visión | `5` / `5` |
 | `SLOW_MS` / `SLOW_FACTOR` | Duración y factor de Cámara lenta | `10000` / `3` |
+| `MAX_START_LEVEL` | Nivel inicial más alto seleccionable | `11`            |
 | `CELL_SCORE`   | Puntos por bloque destruido              | `10`                  |
 | `PENTOMINO_CHANCE` | Probabilidad de que salga un pentominó | `0.1`              |
 | `SPRINT_LINES` / `SPRINT_MS` | Objetivo y tiempo de Contrarreloj | `40` / `120000` |
