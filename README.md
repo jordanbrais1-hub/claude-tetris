@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Skins](#skins)
   - [Modos y desafíos](#modos-y-desafíos)
   - [Piezas especiales](#piezas-especiales)
   - [Power-ups](#power-ups)
@@ -54,6 +55,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Habilidades cargables**: las líneas llenan una barra de energía (ver [Habilidades](#habilidades)).
 - **Tabla de records** local (ver [Tabla de records](#tabla-de-records)).
 - **Modo oscuro / claro** con un botón en el panel lateral. Por defecto es oscuro y la elección se guarda en `localStorage`.
+- **Skins visuales** seleccionables en el panel lateral (ver [Skins](#skins)).
 
 ---
 
@@ -111,6 +113,21 @@ Después abre `http://localhost:8000` en el navegador.
 - **Cambiar modo:** vuelve al menú de modos.
 
 Mientras el menú está abierto el juego ignora los controles, y una tecla mantenida al reanudar no actúa hasta que se vuelve a pulsar.
+
+---
+
+## Skins
+
+El selector `SKIN` del panel izquierdo cambia la apariencia al instante, sin recargar ni reiniciar la partida. La elección se guarda en `localStorage`.
+
+| Skin | Apariencia |
+| ---- | ---------- |
+| Retro | Bloques cuadrados de colores planos (por defecto) |
+| Neon | Fondo negro y bloques con borde brillante (`shadowBlur`). Desactiva el modo claro/oscuro |
+| Pastel | Colores suaves y bordes redondeados |
+| Pixel art | Textura de píxeles sobre cada bloque, tipografía monoespaciada |
+
+Cada skin es una entrada de `SKINS` en `game.js` (paleta `colors` y función `paint`) más, si hace falta, un bloque `[data-skin="..."]` en `style.css`. Una paleta nueva debe tener los mismos índices que `COLORS`.
 
 ---
 
@@ -291,6 +308,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta de colores por tipo de celda      | 20 colores            |
+| `NEON_COLORS` / `PASTEL_COLORS` | Paletas de los skins Neon y Pastel | 20 colores |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 | `TOP_SIZE`     | Puntuaciones que guarda la tabla (el título `TOP 5` está en `index.html`) | `5` |
